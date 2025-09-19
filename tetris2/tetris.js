@@ -1,0 +1,174 @@
+window.onload = function() {
+  console.log('ゲーム初期化開始');
+  const canvas = document.getElementById('tetris');
+  const context = canvas.getContext('2d');
+
+  // テスト用の青い四角を描画
+  context.fillStyle = 'blue';
+  context.fillRect(0, 0, 50, 50);
+  console.log('テスト描画完了');
+
+  // 1秒後にゲームを開始
+  setTimeout(() => {
+    context.scale(24, 24);
+
+    const ROWS = 20;
+    const COLS = 10;
+  const arena = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+
+  const tetrominoes = [
+    [[1,1,1,1]], // I
+    [[2,2],[2,2]], // O
+    [[0,3,0],[3,3,3]], // T
+    [[0,4,4],[4,4,0]], // S
+    [[5,5,0],[0,5,5]], // Z
+    [[6,0,0],[6,6,6]], // J
+    [[0,0,7],[7,7,7]]  // L
+  ];
+
+  let score = 0;
+  let dropCounter = 0;
+  let dropInterval = 500;
+  let lastTime = 0;
+  let gameOver = false;
+
+  const player = {
+    pos: {x: 3, y: 0},
+    matrix: null,
+  };
+
+  function collide(arena, player) {
+    const m = player.matrix;
+    const o = player.pos;
+    for (let y = 0; y < m.length; ++y) {
+      for (let x = 0; x < m[y].length; ++x) {
+        if (m[y][x] !== 0 &&
+            (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function merge(arena, player) {
+    player.matrix.forEach((row, y) => {
+      row.forEach((value, x) => {
+        if (value !== 0) {
+          arena[y + player.pos.y][x + player.pos.x] = value;
+        }
+      });
+    });
+  }
+
+  function rotate(matrix) {
+    return matrix[0].map((_, i) => matrix.map(row => row[i])).reverse();
+  }
+
+  function playerDrop() {
+    player.pos.y++;
+    if (collide(arena, player)) {
+      player.pos.y--;
+      merge(arena, player);
+      playerReset();
+      arenaSweep();
+      if (collide(arena, player)) {
+        document.getElementById('game-over').style.display = 'block';
+        gameOver = true;
+      }
+    }
+    dropCounter = 0;
+  }
+
+  function playerMove(dir) {
+    player.pos.x += dir;
+    if (collide(arena, player)) {
+      player.pos.x -= dir;
+    }
+  }
+
+  function playerRotate() {
+    const pos = player.pos.x;
+    let offset = 1;
+    player.matrix = rotate(player.matrix);
+    while (collide(arena, player)) {
+      player.pos.x += offset;
+      offset = -(offset + (offset > 0 ? 1 : -1));
+      if (offset > player.matrix[0].length) {
+        player.matrix = rotate(rotate(rotate(player.matrix)));
+        player.pos.x = pos;
+        return;
+      }
+    }
+  }
+
+  function arenaSweep() {
+    let rowCount = 1;
+    outer: for (let y = arena.length - 1; y >= 0; --y) {
+      for (let x = 0; x < arena[y].length; ++x) {
+        if (arena[y][x] === 0) {
+          continue outer;
+        }
+      }
+      const row = arena.splice(y, 1)[0].fill(0);
+      arena.unshift(row);
+      score += rowCount * 10;
+      rowCount *= 2;
+    }
+    document.getElementById('score').textContent = 'スコア: ' + score;
+  }
+
+  function playerReset() {
+    const tetro = tetrominoes[(Math.random() * tetrominoes.length) | 0];
+    player.matrix = tetro;
+    player.pos.y = 0;
+    player.pos.x = ((arena[0].length / 2) | 0) - ((tetro[0].length / 2) | 0);
+    if (collide(arena, player)) {
+      gameOver = true;
+      document.getElementById('game-over').style.display = 'block';
+    }
+  }
+
+  function drawMatrix(matrix, offset) {
+    matrix.forEach((row, y) => {
+      row.forEach((value, x) => {
+        if (value !== 0) {
+          context.fillStyle = [null, '#0ff', '#ff0', '#a0f', '#0f0', '#f00', '#00f', '#fa0'][value];
+          context.fillRect(x + offset.x, y + offset.y, 1, 1);
+          context.strokeStyle = '#222';
+          context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+        }
+      });
+    });
+  }
+
+  function draw() {
+    context.fillStyle = '#111';
+    context.fillRect(0, 0, COLS, ROWS);
+    drawMatrix(arena, {x:0, y:0});
+    drawMatrix(player.matrix, player.pos);
+  }
+
+  function update(time = 0) {
+    if (gameOver) return;
+    const delta = time - lastTime;
+    lastTime = time;
+    dropCounter += delta;
+    if (dropCounter > dropInterval) {
+      playerDrop();
+    }
+    draw();
+    requestAnimationFrame(update);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (gameOver) return;
+    if (e.key === 'ArrowLeft') playerMove(-1);
+    else if (e.key === 'ArrowRight') playerMove(1);
+    else if (e.key === 'ArrowDown') playerDrop();
+    else if (e.key === 'ArrowUp') playerRotate();
+  });
+
+  playerReset();
+  update();
+};
