@@ -1,13 +1,11 @@
 window.onload = function() {
-    // ...existing code...
     const canvas = document.getElementById('tetris');
     const context = canvas.getContext('2d');
-        // context.scale(24, 24); // 一時的にスケールを無効化
-
+    const nextCanvas = document.getElementById('next-canvas');
+    const nextCtx = nextCanvas.getContext('2d');
     const ROWS = 20;
     const COLS = 10;
     const arena = Array.from({length: ROWS}, () => Array(COLS).fill(0));
-
     const tetrominoes = [
         [[1,1,1,1]], // I
         [[2,2],[2,2]], // O
@@ -17,13 +15,13 @@ window.onload = function() {
         [[6,0,0],[6,6,6]], // J
         [[0,0,7],[7,7,7]]  // L
     ];
-
     let score = 0;
     let dropCounter = 0;
     let dropInterval = 500;
     let lastTime = 0;
     let gameOver = false;
-
+    let started = false;
+    let nextMatrix = null;
     const player = {
         pos: {x: 3, y: 0},
         matrix: null,
@@ -111,14 +109,38 @@ window.onload = function() {
     }
 
     function playerReset() {
-        const tetro = tetrominoes[(Math.random() * tetrominoes.length) | 0];
-        player.matrix = tetro;
+        if (!nextMatrix) {
+            nextMatrix = tetrominoes[(Math.random() * tetrominoes.length) | 0];
+        }
+        player.matrix = nextMatrix;
         player.pos.y = 0;
-        player.pos.x = ((arena[0].length / 2) | 0) - ((tetro[0].length / 2) | 0);
+        player.pos.x = ((arena[0].length / 2) | 0) - ((nextMatrix[0].length / 2) | 0);
+        // 次のブロックを決める
+        nextMatrix = tetrominoes[(Math.random() * tetrominoes.length) | 0];
+        drawNext();
         if (collide(arena, player)) {
             gameOver = true;
             document.getElementById('game-over').style.display = 'block';
         }
+    }
+
+    function drawNext() {
+        nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+        if (!nextMatrix) return;
+        // ブロックを中央に描画
+        const blockSize = 24;
+        const offsetX = Math.floor((nextCanvas.width - nextMatrix[0].length * blockSize) / 2);
+        const offsetY = Math.floor((nextCanvas.height - nextMatrix.length * blockSize) / 2);
+        nextMatrix.forEach((row, y) => {
+            row.forEach((value, x) => {
+                if (value !== 0) {
+                    nextCtx.fillStyle = [null, '#0ff', '#ff0', '#a0f', '#0f0', '#f00', '#00f', '#fa0'][value];
+                    nextCtx.fillRect(offsetX + x * blockSize, offsetY + y * blockSize, blockSize, blockSize);
+                    nextCtx.strokeStyle = '#222';
+                    nextCtx.strokeRect(offsetX + x * blockSize, offsetY + y * blockSize, blockSize, blockSize);
+                }
+            });
+        });
     }
 
     function drawMatrix(matrix, offset) {
@@ -141,8 +163,9 @@ window.onload = function() {
         drawMatrix(player.matrix, player.pos);
     }
 
+
     function update(time = 0) {
-        if (gameOver) return;
+        if (!started || gameOver) return;
         const delta = time - lastTime;
         lastTime = time;
         dropCounter += delta;
@@ -153,14 +176,39 @@ window.onload = function() {
         requestAnimationFrame(update);
     }
 
+
     document.addEventListener('keydown', e => {
-        if (gameOver) return;
+        if (!started || gameOver) return;
         if (e.key === 'ArrowLeft') playerMove(-1);
         else if (e.key === 'ArrowRight') playerMove(1);
         else if (e.key === 'ArrowDown') playerDrop();
         else if (e.key === 'ArrowUp') playerRotate();
     });
 
-    playerReset();
-    update();
+    // 右クリックでゲーム開始
+    canvas.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        if (!started) {
+            started = true;
+            gameOver = false;
+            document.getElementById('game-over').style.display = 'none';
+            score = 0;
+            for (let y = 0; y < arena.length; y++) arena[y].fill(0);
+            playerReset();
+            update();
+        }
+    });
+
+    // 次ブロック変更ボタン
+    const changeNextBtn = document.getElementById('change-next-btn');
+    if (changeNextBtn) {
+        changeNextBtn.addEventListener('click', function() {
+            nextMatrix = tetrominoes[(Math.random() * tetrominoes.length) | 0];
+            drawNext();
+        });
+    }
+
+    // 初期状態は停止、画面だけ描画
+    draw();
+    drawNext();
 };

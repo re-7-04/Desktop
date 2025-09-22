@@ -18,8 +18,52 @@
 </head>
 <body>
     <h1>テトリス</h1>
-    <canvas id="game" width="300" height="600"></canvas>
-    <div id="score">スコア: 0</div>
+        <div style="display: flex; justify-content: center; gap: 40px;">
+            <!-- Player 1 -->
+            <div id="game-container1">
+                <div>プレイヤー1</div>
+                <canvas id="game1" width="300" height="600"></canvas>
+                <div style="margin-top:10px;">
+                    <span>次のブロック:</span><br>
+                    <canvas id="next-canvas1" width="96" height="96" style="background:#222; margin-top:4px;"></canvas><br>
+                    <!-- 共通スタートボタンに変更 -->
+                </div>
+                <div id="score1">スコア: 0</div>
+                <div id="game-over1" style="display:none;">ゲームオーバー</div>
+            </div>
+            <!-- Player 2 -->
+            <div id="game-container2">
+                <div>プレイヤー2</div>
+                <canvas id="game2" width="300" height="600"></canvas>
+                <div style="margin-top:10px;">
+                    <span>次のブロック:</span><br>
+                    <canvas id="next-canvas2" width="96" height="96" style="background:#222; margin-top:4px;"></canvas><br>
+                    <!-- 共通スタートボタンに変更 -->
+                </div>
+                <div id="score2">スコア: 0</div>
+                <div id="game-over2" style="display:none;">ゲームオーバー</div>
+            </div>
+        </div>
+        <div style="margin-top:30px; text-align:center;">
+            <button id="start-btn-all" style="font-size:1.2em; padding:8px 32px; margin-bottom:20px;">スタート</button>
+                    <h3>キーボード操作説明</h3>
+                    <ul style="display:inline-block; text-align:left;">
+                        <li>プレイヤー1（左側）
+                            <ul>
+                                <li>Shift: 今のブロックと次のブロックを入れ替え</li>
+                                <li>A/D/S: 移動・落下</li>
+                                <li>W: 回転</li>
+                            </ul>
+                        </li>
+                        <li>プレイヤー2（右側）
+                            <ul>
+                                <li>Q: 今のブロックと次のブロックを入れ替え</li>
+                                <li>←→↓: 移動・落下</li>
+                                <li>↑: 回転</li>
+                            </ul>
+                        </li>
+                    </ul>
+        </div>
     <script src="game.js"></script>
 </body>
 </html>

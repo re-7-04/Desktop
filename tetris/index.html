@@ -10,6 +10,11 @@
     <h1>テトリス</h1>
     <div id="game-container">
         <canvas id="tetris" width="240" height="400"></canvas>
+        <div style="margin-top:10px;">
+            <span>次のブロック:</span><br>
+            <canvas id="next-canvas" width="96" height="96" style="background:#222; margin-top:4px;"></canvas><br>
+            <button id="change-next-btn" style="margin-top:8px;">次のブロックを変更</button>
+        </div>
         <div id="score">スコア: 0</div>
         <div id="game-over" style="display:none;">ゲームオーバー</div>
     </div>
